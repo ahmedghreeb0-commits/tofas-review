@@ -10,6 +10,8 @@
   var ring = document.getElementById('ring');
   var hpNum = document.getElementById('hpNum');
   var revealObserver = null;
+  var stopTrace = null;
+  var hpTotal = document.getElementById('hpTotal') || hpNum.nextElementSibling;
 
   /* ---------- أدوات صغيرة ---------- */
   function ar(n) {
@@ -112,6 +114,7 @@
     var n = doneCount();
     ring.style.setProperty('--p', Math.round((n / TOPICS.length) * 100));
     hpNum.textContent = ar(n);
+    if (hpTotal) hpTotal.textContent = hpTotal.id ? ar(TOPICS.length) : ' من ' + ar(TOPICS.length);
   }
   function paintCardState(id) {
     var card = document.querySelector('[data-card="' + id + '"]');
@@ -144,7 +147,7 @@
   function viewHome() {
     var cards = TOPICS.map(function (t, i) {
       var done = !!state.done[t.id];
-      return '<a class="tcard reveal' + (done ? ' done' : '') + '" style="--i:' + i + '" href="#/t/' + (i + 1) + '" data-card="' + t.id + '">' +
+      return '<a class="tcard reveal' + (done ? ' done' : '') + '" style="--i:' + (i % 3) + '" href="#/t/' + (i + 1) + '" data-card="' + t.id + '">' +
         '<div class="tcard-top"><span class="tcard-num">' + t.num + '</span>' +
         '<div class="tcard-h"><h3>' + esc(t.title) + '</h3><code>' + esc(t.api) + '</code></div></div>' +
         '<p>' + esc(t.tagline) + '</p>' +
@@ -159,7 +162,7 @@
           '<div class="hero-copy">' +
             '<span class="hero-kicker"><i></i>مراجعة سريعة قبل الامتحان</span>' +
             '<h1>جافاسكريبت بأبسط شكل: شوف الكود بيتنفّذ قدامك.</h1>' +
-            '<p>ثلاثة محاور مشروحة من الصفر: الطباعة، المتغيرات، والشرط <span dir="ltr">if / else</span>. كل محور فيه مثال بيتنفّذ سطر بسطر، المخرج الحقيقي بتاعه، أشهر الأخطاء اللي بتوقّع الطلبة، وسؤال سريع بيصحّح نفسه.</p>' +
+            '<p>١٢ محور مشروحين من الصفر، من أول الطباعة لحد أنواع القيم وتحويلها. كل محور فيه مثال بيتنفّذ سطر بسطر، المخرج الحقيقي بتاعه، أشهر الأخطاء اللي بتوقّع الطلبة، وسؤال سريع بيصحّح نفسه.</p>' +
             '<div class="hero-chips"><span>معمل تتبع</span><span>مخرج حقيقي</span><span>تصحيح فوري</span></div>' +
             '<a class="hero-cta" href="#/t/1">ابدأ من المحور الأول' +
               '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></svg>' +
@@ -178,7 +181,8 @@
             '<span class="hero-demo-cap"><i></i>مخرج حقيقي: جيد جدًا</span>' +
           '</div>' +
         '</section>' +
-        '<div class="sec-title"><h2>المحاور</h2><span>٣ محاور · نسخة أولية</span></div>' +
+        '<section class="card practice-strip" aria-label="التدريب"><div><strong>جرّب نفسك</strong><p class="body">أسئلة تدريبية مشروحة، وامتحان تجريبي بوقت تختاره.</p></div><nav class="practice-nav" aria-label="أدوات التدريب"><a class="btn btn-ghost" href="#/bank">بنك الأسئلة</a><a class="btn btn-primary" href="#/exam">امتحان بوقت</a></nav></section>' +
+        '<div class="sec-title"><h2>المحاور</h2><span>' + ar(TOPICS.length) + ' محور</span></div>' +
         '<div class="cards">' + cards + '</div>' +
         '<div class="sec-title"><h2>إزاي تستخدم الصفحة</h2><span>٣ خطوات</span></div>' +
         '<section class="card reveal" style="--i:3">' +
@@ -299,7 +303,7 @@
         '</section>' +
 
         '<div class="nextbar">' +
-          '<p><b>' + (index + 1 < total ? 'خلّصت المحور؟' : 'دي كانت المحاور التلاتة') + '</b>' +
+          '<p><b>' + (index + 1 < total ? 'خلّصت المحور؟' : 'دي كانت كل المحاور') + '</b>' +
             (index + 1 < total ? 'كمّل على اللي بعده، التتبع بيبني على اللي قبله.' : 'ارجع لأي محور تحب تراجعه تاني، تقدّمك محفوظ في المتصفح.') + '</p>' +
           '<a class="btn btn-primary" href="' + next.href + '">' + esc(next.label) + '</a>' +
         '</div>' +
@@ -314,7 +318,7 @@
 
   /* ---------- محرّك التتبع ---------- */
   function initTrace(t) {
-    var lines = $$('pre.code .ln');
+    var lines = $$('.lab pre.code .ln');
     var noteEl = $('#note'), varsEl = $('#vars'), outEl = $('#out'),
       fillEl = $('#fill'), countEl = $('#count'),
       btnPlay = $('#btnPlay'), btnStep = $('#btnStep'), btnReset = $('#btnReset');
@@ -349,10 +353,10 @@
             '<span class="vv ' + v[2] + '">' + esc(v[1]) + '</span></span>';
         }).join('');
       } else {
-        varsEl.innerHTML = '<span class="vars-empty">الطباعة لوحدها، مفيش متغيرات</span>';
+        varsEl.innerHTML = '<span class="vars-empty">مفيش متغيرات معروضة في الخطوة دي</span>';
       }
 
-      var outs = steps.slice(0, i + 1).filter(function (s) { return s.out; });
+      var outs = steps.slice(0, i + 1).filter(function (s) { return s.out !== null; });
       outEl.innerHTML = outs.length
         ? outs.map(function (s, k) {
             return '<div class="oline"' + (k === outs.length - 1 ? ' style="animation-delay:0s"' : '') + '>' +
@@ -397,6 +401,7 @@
       setPlayLabel(true);
     });
     reset();
+    stopTrace = stop;
   }
 
   /* ---------- المخرج الحقيقي ---------- */
@@ -416,7 +421,7 @@
 
     function showFeedback(good, text) {
       fb.className = 'feedback show ' + (good ? 'good' : 'bad');
-      fb.innerHTML = '<div class="fb-title">' + (good ? '✓ إجابة صحيحة' : '✕ مش للأسف') + '</div>' + text;
+      fb.innerHTML = '<div class="fb-title">' + (good ? '✓ إجابة صحيحة' : '✕ الإجابة دي مش صح') + '</div>' + text;
     }
 
     opts.forEach(function (btn) {
@@ -449,14 +454,213 @@
     }
   }
 
+  /* ================== بنك الأسئلة والامتحان التجريبي ================== */
+  var BANK = DATA.questions || [];
+  var BANK_KEYS = ['أ', 'ب', 'ج', 'د'];
+  var QMAP = Object.create(null);
+  BANK.forEach(function (q) { QMAP[q.id] = q; });
+  var practice = { topic: 'all', index: 0, picked: Object.create(null) };
+  var EXAM_KEY = 'jsreview:exam:v1';
+  var EXAM_COUNT = 20;
+  var examTime = null;
+  var exam = readExam();
+
+  function shuffle(list) {
+    var a = list.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var hold = a[i]; a[i] = a[j]; a[j] = hold;
+    }
+    return a;
+  }
+  function choices(q) { return [q.answer].concat(q.distractors); }
+  function formOpts(q, order, selected, reveal) {
+    return order.map(function (pos, i) {
+      var cl = selected === pos ? ' chosen' : '';
+      if (reveal) cl += pos === 0 ? ' good' : selected === pos ? ' bad' : '';
+      var mark = reveal ? (pos === 0 ? '✓' : selected === pos ? '✕' : '') : selected === pos ? '●' : '';
+      return '<button type="button" class="opt' + cl + '" data-choice="' + pos + '" aria-pressed="' + (selected === pos) + '">' +
+        '<span class="k">' + BANK_KEYS[i] + '</span><span class="v qa-value" dir="auto">' + esc(choices(q)[pos]) + '</span>' +
+        '<span aria-hidden="true" class="m">' + mark + '</span></button>';
+    }).join('');
+  }
+  function topicName(id) {
+    var t = TOPICS.find(function (x) { return x.id === id; });
+    return t ? t.title : '';
+  }
+  function topicLink(id) {
+    return '#/t/' + (TOPICS.findIndex(function (x) { return x.id === id; }) + 1);
+  }
+  function practiceHead(name, desc) {
+    return '<a class="back" href="#/">‹ الرئيسية</a>' +
+      '<nav class="practice-nav" aria-label="المراجعة والتدريب"><a class="btn btn-ghost" href="#/bank"' + (name === 'بنك الأسئلة' ? ' aria-current="page"' : '') + '>بنك الأسئلة</a>' +
+      '<a class="btn btn-ghost" href="#/exam"' + (name !== 'بنك الأسئلة' ? ' aria-current="page"' : '') + '>امتحان بوقت</a></nav>' +
+      '<header class="practice-head"><h1>' + esc(name) + '</h1><p class="body">' + esc(desc) + '</p></header>';
+  }
+  function trainQuestion(q, i, total, num) {
+    return '<div class="qa-meta"><span class="qa-chip">' + ar(i + 1) + ' من ' + ar(total) + '</span>' +
+      (num ? '<span class="qa-chip">' + esc(topicName(q.topic)) + '</span>' : '') + '</div>' +
+      '<h2 class="quiz-q" id="qaPrompt">إيه اللي هيظهر في المخرج؟</h2>' + codeBlock(q.code);
+  }
+  function scrollPractice() {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    var h = $('#qaPrompt') || $('.practice-head h1');
+    if (h) { h.setAttribute('tabindex', '-1'); h.focus({preventScroll:true}); }
+  }
+  function viewBank() {
+    var pool = practice.topic === 'all' ? BANK : BANK.filter(function (q) { return q.topic === practice.topic; });
+    var at = practice.index;
+    var q = pool[at];
+    var picked = practice.picked[q.id];
+    var order = [[1,0,3,2],[2,3,1,0],[0,1,2,3],[3,2,0,1]][BANK.indexOf(q) % 4];
+    var panel = picked == null ? '' : '<div class="feedback show ' + (picked === 0 ? 'good' : 'bad') + '" role="status">' +
+      '<b>' + (picked === 0 ? '✓ إجابة صحيحة' : '✕ راجع الإجابة') + '</b><br>' + esc(q.note) + ' <a class="qa-link" href="' + topicLink(q.topic) + '">راجع المحور</a></div>';
+    app.innerHTML = '<div class="view wrap practice-view">' + practiceHead('بنك الأسئلة', ar(BANK.length) + ' سؤال تدريب من تأليفنا. اختار محور، وجاوب وشوف الشرح في نفس اللحظة.') +
+      '<section class="card"><div class="qa-filter"><label for="bankTopic">تدرّب على</label><select id="bankTopic"><option value="all">كل المحاور</option>' +
+      TOPICS.map(function (t) { return '<option value="' + t.id + '"' + (practice.topic === t.id ? ' selected' : '') + '>' + esc(t.title) + '</option>'; }).join('') + '</select></div>' +
+      trainQuestion(q, at, pool.length, true) + '<div class="opts qa-options" aria-labelledby="qaPrompt">' + formOpts(q, order, picked, picked != null) + '</div>' + panel +
+      '<div class="qa-toolbar"><button class="btn btn-ghost" id="bankPrev"' + (!at ? ' disabled' : '') + '>السابق</button>' +
+      '<button class="btn btn-primary" id="bankNext"' + (at === pool.length - 1 ? ' disabled' : '') + '>السؤال التالي</button></div></section></div>';
+    document.title = 'بنك الأسئلة · مراجعة جافاسكريبت';
+    $('#bankTopic').addEventListener('change', function (e) { practice.topic = e.target.value; practice.index = 0; viewBank(); $('#bankTopic').focus({preventScroll:true}); });
+    $('#bankPrev').onclick = function () { practice.index--; viewBank(); scrollPractice(); };
+    $('#bankNext').onclick = function () { practice.index++; viewBank(); scrollPractice(); };
+    $$('[data-choice]').forEach(function (el) {
+      el.onclick = function () {
+        practice.picked[q.id] = +el.dataset.choice;
+        viewBank();
+        var current = $('[data-choice="' + practice.picked[q.id] + '"]');
+        if (current) current.focus({preventScroll:true});
+      };
+    });
+  }
+  function readExam() {
+    try {
+      var x = JSON.parse(localStorage.getItem(EXAM_KEY) || 'null');
+      if (!x || !Array.isArray(x.items) || x.items.length !== EXAM_COUNT || !x.answers ||
+        !Number.isInteger(x.at) || x.at < 0 || x.at >= EXAM_COUNT || !Number.isFinite(x.deadline) ||
+        !x.items.every(function (i) { return i && QMAP[i.id] && Array.isArray(i.order) && i.order.slice().sort().join(',') === '0,1,2,3'; })) return null;
+      return x;
+    } catch (err) { return null; }
+  }
+  function saveExam() {
+    try { localStorage.setItem(EXAM_KEY, JSON.stringify(exam)); } catch (err) { /* يمكن يكمل في نفس التبويب */ }
+  }
+  function startExam(mins) {
+    var sample = TOPICS.map(function (t) { return shuffle(BANK.filter(function (q) { return q.topic === t.id; }))[0]; });
+    var used = new Set(sample.map(function (q) { return q.id; }));
+    var rest = shuffle(BANK.filter(function (q) { return !used.has(q.id); }));
+    var items = shuffle(sample.concat(rest.slice(0, EXAM_COUNT - sample.length)));
+    exam = { items: items.map(function (q) { return {id: q.id, order: shuffle([0,1,2,3])}; }),
+      answers: {}, at: 0, deadline: Date.now() + mins * 60000, finished: null };
+    saveExam();
+    viewExam();
+    scrollPractice();
+  }
+  function stopClock() { if (examTime) { clearInterval(examTime); examTime = null; } }
+  function finishExam(reason) {
+    exam.finished = reason;
+    saveExam();
+    stopClock();
+    viewExam();
+    scrollPractice();
+  }
+  function elapsed() { return Date.now() >= exam.deadline; }
+  function remainingAnswer(id) { return Number.isInteger(exam.answers[id]) && exam.answers[id] >= 0 && exam.answers[id] <= 3; }
+  function remainingCount() { return EXAM_COUNT - exam.items.filter(function (i) { return remainingAnswer(i.id); }).length; }
+  function tick() {
+    if (!exam || exam.finished) return;
+    if (elapsed()) { finishExam('time'); return; }
+    var sec = Math.ceil((exam.deadline - Date.now()) / 1000);
+    var timer = $('#examClock');
+    if (!timer) return;
+    timer.textContent = ar(Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'));
+    timer.classList.toggle('urgent', sec <= 60);
+  }
+  function renderExamSetup() {
+    app.innerHTML = '<div class="view wrap practice-view">' + practiceHead('امتحان بوقت', 'محاكاة تدريبية من ٢٠ سؤال. مش اختبار رسمي، والوقت بتختاره قبل ما تبدأ.') +
+      '<section class="card exam-setup"><h2>جهّز المحاولة</h2><ul class="qa-rules"><li>فيه سؤال واحد على الأقل من كل محور.</li><li>تقدر ترجع للسؤال وتعدّل اختيارك قبل التسليم.</li><li>التصحيح يظهر في الآخر. لو الوقت خلص، المحاولة بتتسلّم تلقائيًا.</li><li>التايمر يكمّل لو رجعت للرئيسية أو حدّثت الصفحة؛ المحاولة محفوظة في نفس المتصفح.</li></ul>' +
+      '<div class="qa-filter"><label for="examMins">مدة المحاولة</label><select id="examMins"><option value="10">١٠ دقائق</option><option value="15" selected>١٥ دقيقة</option><option value="20">٢٠ دقيقة</option><option value="30">٣٠ دقيقة</option></select></div>' +
+      '<button class="btn btn-primary" id="examStart" type="button">ابدأ الامتحان التجريبي</button></section></div>';
+    $('#examStart').onclick = function () { startExam(+$('#examMins').value); };
+  }
+  function renderExamInProgress() {
+    var item = exam.items[exam.at];
+    var q = QMAP[item.id];
+    var left = remainingCount();
+    app.innerHTML = '<div class="view wrap practice-view">' + practiceHead('امتحان بوقت', 'اختار الإجابة واضغط التالي. النتيجة مش هتظهر لحد ما تسلّم.') +
+      '<section class="card"><div class="qa-status"><span>اتجاوب: <b>' + ar(EXAM_COUNT - left) + ' من ' + ar(EXAM_COUNT) + '</b></span>' +
+      '<span>الوقت الباقي <b class="qa-clock" role="timer" dir="ltr" id="examClock" aria-label="الوقت الباقي"></b></span></div>' +
+      '<nav class="qa-grid" aria-label="تنقّل بين أسئلة الامتحان">' + exam.items.map(function (entry,i) {
+        return '<button class="qa-jump' + (remainingAnswer(entry.id) ? ' answered' : '') + '" type="button" data-jump="' + i + '" aria-label="السؤال ' + ar(i+1) + (remainingAnswer(entry.id) ? '، تمت الإجابة' : '، بدون إجابة') + '"' + (i === exam.at ? ' aria-current="step"' : '') + '>' + ar(i + 1) + '</button>';
+      }).join('') + '</nav>' +
+      trainQuestion(q, exam.at, EXAM_COUNT, false) + '<div class="opts qa-options" aria-labelledby="qaPrompt">' + formOpts(q, item.order, exam.answers[q.id], false) + '</div>' +
+      '<div class="qa-toolbar"><button class="btn btn-ghost" id="examPrev"' + (!exam.at ? ' disabled' : '') + '>السابق</button><button class="btn btn-primary" id="examNext"' + (exam.at === EXAM_COUNT - 1 ? ' disabled' : '') + '>التالي</button></div>' +
+      '<details class="qa-submit" id="examSubmit"><summary>سلّم الامتحان</summary><p class="body">' + (left ? 'فيه ' + ar(left) + ' سؤال لسه من غير إجابة. ' : '') + 'بعد التسليم مش هتقدر تعدّل إجابات المحاولة دي.</p><button class="btn btn-primary" type="button" id="confirmExam">أكّد التسليم</button></details></section></div>';
+    function move(i) {
+      if (elapsed()) { finishExam('time'); return; }
+      exam.at = i; saveExam(); viewExam(); scrollPractice();
+    }
+    $('#examPrev').onclick = function () { move(exam.at - 1); };
+    $('#examNext').onclick = function () { move(exam.at + 1); };
+    $('#confirmExam').onclick = function () { finishExam(elapsed() ? 'time' : 'submitted'); };
+    $$('[data-jump]').forEach(function (el) { el.onclick = function () { move(+el.dataset.jump); }; });
+    $$('[data-choice]').forEach(function (el) {
+      el.onclick = function () {
+        if (elapsed()) { finishExam('time'); return; }
+        var pos = +el.dataset.choice;
+        exam.answers[q.id] = pos;
+        saveExam();
+        viewExam();
+        $('[data-choice="' + pos + '"]').focus({preventScroll:true});
+      };
+    });
+    examTime = setInterval(tick, 250);
+    tick();
+  }
+  function renderExamResults() {
+    var right = exam.items.filter(function (i) { return exam.answers[i.id] === 0; }).length;
+    var blank = remainingCount();
+    app.innerHTML = '<div class="view wrap practice-view">' + practiceHead('نتيجة الامتحان', exam.finished === 'time' ? 'الوقت خلص والمحاولة اتسلّمت تلقائيًا.' : 'تم تسليم المحاولة. راجع الإجابات والشرح تحت.') +
+      '<section class="card qa-result"><div class="qa-score"><span>الدرجة</span><strong>' + ar(right) + ' من ' + ar(EXAM_COUNT) + '</strong></div>' +
+      '<div><p>صح: <b>' + ar(right) + '</b> · غلط: <b>' + ar(EXAM_COUNT - right - blank) + '</b> · من غير إجابة: <b>' + ar(blank) + '</b></p>' +
+      '<button type="button" class="btn btn-primary" id="examNew">جهّز محاولة جديدة</button></div></section>' +
+      '<section class="card"><h2>راجع الأسئلة</h2>' + exam.items.map(function (i, n) {
+        var q = QMAP[i.id];
+        var a = exam.answers[i.id];
+        var text = a === 0 ? '✓ صح' : remainingAnswer(i.id) ? '✕ غلط' : 'بدون إجابة';
+        return '<details class="qa-review"><summary><span>' + ar(n + 1) + ' · ' + esc(topicName(q.topic)) + '</span><b>' + text + '</b></summary>' +
+          codeBlock(q.code) + '<div class="qa-review-answer"><span>إجابتك</span><code dir="auto">' + esc(remainingAnswer(i.id) ? choices(q)[a] : 'بدون إجابة') + '</code>' +
+          '<span>الصح</span><code dir="auto">' + esc(q.answer) + '</code></div><p class="body">' + esc(q.note) + ' <a class="qa-link" href="' + topicLink(q.topic) + '">راجع المحور</a></p></details>';
+      }).join('') + '</section></div>';
+    $('#examNew').onclick = function () { exam = null; saveExam(); viewExam(); scrollPractice(); };
+  }
+  function viewExam() {
+    stopClock();
+    if (!exam) renderExamSetup();
+    else if (!exam.finished && elapsed()) finishExam('time');
+    else if (exam.finished) renderExamResults();
+    else renderExamInProgress();
+    document.title = (exam && exam.finished ? 'نتيجة الامتحان' : 'امتحان بوقت') + ' · مراجعة جافاسكريبت';
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && examTime) tick();
+  });
+
   /* ---------- التوجيه ---------- */
   function route() {
+    stopClock();
+    if (stopTrace) { stopTrace(); stopTrace = null; }
     var hash = (location.hash || '').replace(/^#\/?/, '');
     var m = hash.match(/^t\/(\d+)$/);
     if (m) {
       var idx = parseInt(m[1], 10) - 1;
       if (idx < 0 || idx >= TOPICS.length) { location.replace('#/'); return; }
       viewTopic(idx);
+    } else if (hash === 'bank' && BANK.length) {
+      viewBank();
+    } else if (hash === 'exam' && BANK.length >= EXAM_COUNT) {
+      viewExam();
     } else {
       viewHome();
     }
