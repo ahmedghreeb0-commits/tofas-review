@@ -509,3 +509,48 @@ pre.code .ln.done{opacity:.55}
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
   .reveal{opacity:1;transform:none}
 }
+
+/* بنك الأسئلة والامتحان */
+.practice-strip{margin-top:18px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.practice-strip .body{margin:0}
+.practice-nav{display:flex;gap:8px;flex-wrap:wrap}
+.practice-nav [aria-current]{background:var(--mint);border-color:var(--g500);color:var(--g800)}
+.practice-view{max-width:850px}
+.practice-head{margin:12px 0 14px}
+.practice-head h1{font-size:clamp(24px,6vw,36px);font-weight:800;line-height:1.35}
+.practice-head .body,.qa-submit .body{margin-top:5px}
+.qa-meta,.qa-toolbar,.qa-status,.qa-filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.qa-meta{margin:6px 0 9px}
+.qa-toolbar,.qa-status{justify-content:space-between;margin:12px 0 0}
+.qa-status{margin:0 0 10px;background:var(--mint);padding:9px 12px;border-radius:12px}
+.qa-chip{background:var(--mint);color:var(--g800);border-radius:999px;padding:3px 9px;font-weight:800;font-size:12px}
+.qa-filter{margin-bottom:14px;font-weight:800}
+.qa-filter select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line-2);min-height:42px;padding:6px 10px;border-radius:10px;max-width:100%}
+.qa-options{margin-top:12px}
+.qa-value,.qa-review-answer code{white-space:pre-wrap}
+.qa-options .chosen{border-color:var(--g600);background:var(--mint)}
+.qa-options .chosen.bad{border-color:#E3A39B;background:#FDF3F1}
+.qa-options .chosen .m{opacity:1}
+.qa-link{color:var(--g700);text-decoration:underline;font-weight:800}
+.qa-rules{margin:8px 0 14px;padding-inline-start:20px}
+.qa-clock{font-size:16px;color:var(--g900);font-variant-numeric:tabular-nums;display:inline-block;min-width:4ch}
+.qa-clock.urgent{color:var(--bad)}
+.qa-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin-bottom:12px}
+.qa-jump{min-height:40px;padding:3px;background:var(--surface);border:1px solid var(--line-2);border-radius:8px;font-weight:800}
+.qa-jump.answered{background:var(--mint);border-color:var(--g600)}
+.qa-jump[aria-current]{background:var(--g700);color:#fff;border-color:var(--g700)}
+.qa-submit,.qa-review{border:1px solid var(--line-2);border-radius:12px;padding:9px 11px;margin-top:11px}
+.qa-submit summary,.qa-review summary{cursor:pointer;font-weight:800}
+.qa-review summary b{float:inline-end;font-size:12px;color:var(--ink-2)}
+.qa-review .codebox,.qa-submit .btn{margin-top:8px}
+.qa-result{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.qa-result .btn{margin-top:10px}
+.qa-score{background:var(--mint);color:var(--g900);display:grid;padding:10px 20px;border-radius:14px}
+.qa-score strong{font-size:24px}
+.qa-review-answer{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:10px 0;align-items:start}
+.qa-review-answer code{font-family:var(--mono);background:var(--mint);border-radius:6px;padding:2px 6px}
+@media(max-width:550px){.qa-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+.practice-view pre.code .ln .tx{white-space:pre-wrap;min-width:0;overflow-wrap:anywhere}
+@media(max-width:550px){.qa-grid{grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}.qa-jump{min-height:38px;font-size:13px}}
+@media(max-width:360px){.qa-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
